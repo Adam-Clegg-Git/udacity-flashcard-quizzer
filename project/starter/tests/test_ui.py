@@ -113,6 +113,16 @@ def test_feedback_is_plain_text_without_color(
     )
 
 
+def test_feedback_for_a_typo_is_green_and_shows_the_exact_answer(
+    screen: io.StringIO,
+) -> None:
+    ConsoleUI(input, screen, color=True).feedback(DNS, correct=True, exact=False)
+
+    assert screen.getvalue() == (
+        f"{GREEN}Correct!{RESET} The exact answer is: Domain Name System\n"
+    )
+
+
 @pytest.mark.parametrize(
     ("stream", "environment", "expected"),
     [

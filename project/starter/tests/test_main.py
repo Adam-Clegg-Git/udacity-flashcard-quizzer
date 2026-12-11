@@ -67,7 +67,15 @@ def test_help_lists_every_flag(capsys: Capture) -> None:
 
     shown = capsys.readouterr().out
     assert stopped.value.code == 0
-    for flag in ("-f", "--file", "-m", "--mode", "--stats", "--history"):
+    for flag in (
+        "-f",
+        "--file",
+        "-m",
+        "--mode",
+        "--allow-typos",
+        "--stats",
+        "--history",
+    ):
         assert flag in shown
 
 
@@ -315,3 +323,27 @@ def test_review_mode_with_nothing_to_review_says_so(
     assert captured.out == "Nothing to review: no missed cards in this deck yet.\n"
     assert captured.err == ""
     assert progress.read_text(encoding="utf-8") == before
+
+
+# The --allow-typos flag
+
+
+@pytest.mark.parametrize(
+    ("flags", "feedback"),
+    [
+        ([], "Incorrect. The answer is: Secure Shell\n"),
+        (["--allow-typos"], "Correct! The exact answer is: Secure Shell\n"),
+    ],
+    ids=["without", "with"],
+)
+def test_a_typo_is_only_accepted_with_the_flag(
+    run: Callable[..., int],
+    deck: Path,
+    capsys: Capture,
+    flags: list[str],
+    feedback: str,
+) -> None:
+    deck.write_text('[{"front": "SSH", "back": "Secure Shell"}]', encoding="utf-8")
+
+    assert run(*flags, typing=["secure shel"]) == 0
+    assert feedback in capsys.readouterr().out

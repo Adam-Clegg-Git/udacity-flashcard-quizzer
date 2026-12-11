@@ -76,3 +76,11 @@ committed before the code for its step.
 > `quiz_engine.py` and one line in the factory, so say if anything else has to
 > change. Decide what happens when there is nothing to review: it must not look
 > like an error or show an empty summary. Write the tests first.
+
+### Step 7: spelling mistakes
+
+> Accept an answer with one small typo, but never for a short answer such as
+> "def" or "len". Before writing code, find wrong answers that the rule would
+> accept by accident, and tighten it. The brief says an answer is compared to the
+> back of the card, so this must not change how the app works by default. Write
+> the tests first.

@@ -5,6 +5,7 @@ Design patterns:
     Factory: ``QuizModeFactory`` builds a mode from its name.
 """
 
+import os.path
 import random
 import unicodedata
 from abc import ABC, abstractmethod
@@ -13,6 +14,9 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 
 from utils.models import Flashcard
+
+# In an answer shorter than this, one wrong letter can make another word.
+SHORTEST_WITH_TYPO = 8
 
 
 class QuizMode(ABC):
@@ -181,6 +185,45 @@ def is_correct(card: Flashcard, answer: str) -> bool:
     return _simplify(answer) == _simplify(card.back)
 
 
+def is_close(card: Flashcard, answer: str) -> bool:
+    """Return whether an answer is right apart from, at most, one typo.
+
+    A typo is a letter that is missing, extra, wrong or swapped with the next. Short
+    answers, numbers and the first letter of each word must be exact, because a typo
+    in one of those can make a different answer.
+    """
+    right, given = _simplify(card.back), _simplify(answer)
+    if given == right:
+        return True
+    return (
+        len(right) >= SHORTEST_WITH_TYPO
+        and _first_letters(given) == _first_letters(right)
+        and _digits(given) == _digits(right)
+        and _is_one_typo(given, right)
+    )
+
+
+def _first_letters(text: str) -> list[str]:
+    """Return the first letter of each word."""
+    return [word[0] for word in text.split()]
+
+
+def _digits(text: str) -> list[str]:
+    """Return the digits in text."""
+    return [character for character in text if character.isdigit()]
+
+
+def _is_one_typo(given: str, right: str) -> bool:
+    """Return whether two texts that differ are one typo apart."""
+    # Remove what they share at the start, then at the end. The typo is left.
+    start = len(os.path.commonprefix([given, right]))
+    given, right = given[start:][::-1], right[start:][::-1]
+    end = len(os.path.commonprefix([given, right]))
+    given, right = given[end:], right[end:]
+    is_swap = len(given) == 2 and given == right[::-1]
+    return is_swap or (len(given) <= 1 and len(right) <= 1)
+
+
 def _simplify(text: str) -> str:
     """Return text in the form that answers are compared in."""
     return unicodedata.normalize("NFC", " ".join(text.split()).casefold())
@@ -211,9 +254,15 @@ class SessionStats:
 class QuizSession:
     """One quiz: gets cards from a mode, checks the answers and keeps score."""
 
-    def __init__(self, mode: QuizMode) -> None:
-        """Start a quiz that asks the cards the mode chooses."""
+    def __init__(self, mode: QuizMode, allow_typos: bool = False) -> None:
+        """Start a quiz.
+
+        Args:
+            mode: Chooses the cards to ask.
+            allow_typos: Whether an answer with one typo is right.
+        """
         self._mode = mode
+        self._is_right = is_close if allow_typos else is_correct
         self._question: Flashcard | None = None
         self.records: list[AnswerRecord] = []
 
@@ -232,7 +281,7 @@ class QuizSession:
         if card is None:
             raise RuntimeError("There is no question to answer.")
         self._question = None
-        correct = is_correct(card, text)
+        correct = self._is_right(card, text)
         self.records.append(AnswerRecord(card, correct))
         self._mode.record_result(card, correct)
         return correct

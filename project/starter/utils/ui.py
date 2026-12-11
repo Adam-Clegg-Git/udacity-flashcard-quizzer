@@ -68,10 +68,11 @@ class ConsoleUI:
             return None
         return None if answer.strip().lower() == EXIT_WORD else answer
 
-    def feedback(self, card: Flashcard, correct: bool) -> None:
-        """Say whether an answer was right, and give the answer if it was not."""
+    def feedback(self, card: Flashcard, correct: bool, exact: bool = True) -> None:
+        """Say whether an answer was right, and give the answer if it was not exact."""
         if correct:
-            self._print(self._paint("Correct!", _GREEN))
+            ending = "" if exact else f" The exact answer is: {card.back}"
+            self._print(self._paint("Correct!", _GREEN) + ending)
         else:
             self._print(f"{self._paint('Incorrect.', _RED)} The answer is: {card.back}")
 

@@ -9,7 +9,7 @@ from pathlib import Path
 
 from utils.file_handler import FlashcardLoadError, load_flashcards
 from utils.history import HistoryError, ProgressHistory
-from utils.quiz_engine import QuizModeFactory, QuizSession
+from utils.quiz_engine import QuizModeFactory, QuizSession, is_correct
 from utils.ui import ConsoleUI, supports_color
 
 DEFAULT_HISTORY = Path(__file__).resolve().parent / "quiz_history.json"
@@ -31,6 +31,11 @@ def build_parser() -> argparse.ArgumentParser:
         choices=QuizModeFactory.names(),
         default="sequential",
         help="how to choose the next card (default: %(default)s)",
+    )
+    parser.add_argument(
+        "--allow-typos",
+        action="store_true",
+        help="accept a long answer with one spelling mistake",
     )
     parser.add_argument(
         "--stats",
@@ -68,7 +73,7 @@ def play(args: argparse.Namespace, ui: ConsoleUI) -> None:
     if not mode.cards_left:
         ui.nothing_to_review()
         return
-    session = QuizSession(mode)
+    session = QuizSession(mode, allow_typos=args.allow_typos)
     ui.welcome(mode.cards_left, args.mode)
     ask_questions(session, ui)
     ui.summary(session.stats)
@@ -90,7 +95,8 @@ def ask_questions(session: QuizSession, ui: ConsoleUI) -> None:
             answer = ui.ask(card, number)
             if answer is None:
                 return
-            ui.feedback(card, session.answer(answer))
+            correct = session.answer(answer)
+            ui.feedback(card, correct, exact=is_correct(card, answer))
     except KeyboardInterrupt:
         ui.new_line()
 

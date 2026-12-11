@@ -422,7 +422,7 @@ def test_export_to_the_progress_file_is_refused_before_the_quiz(
     assert captured.err.count("\n") == 1
 
 
-def test_export_that_fails_after_the_quiz_keeps_the_progress(
+def test_export_that_fails_after_the_quiz_keeps_the_progress_and_summary(
     run: Callable[..., int],
     progress: Path,
     results: Path,
@@ -435,7 +435,9 @@ def test_export_that_fails_after_the_quiz_keeps_the_progress(
     monkeypatch.setattr(app, "export_results", fail)
 
     assert run("--export", str(results), typing=["one", "wrong"]) == 1
-    assert capsys.readouterr().err == "Error: no space\n"
+    captured = capsys.readouterr()
+    assert captured.err == "Error: no space\n"
+    assert captured.out.endswith("Terms missed:\n  B: two\n")
     assert saved_counts(progress) == {"A": (1, 0), "B": (1, 1)}
 
 

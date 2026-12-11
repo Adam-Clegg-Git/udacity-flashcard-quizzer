@@ -17,3 +17,19 @@ committed before the code for its step.
 > is missing, not text, or blank (give the card's number). No bare `except`.
 > Type hints everywhere, standard library only. Write the tests first, in
 > `tests/test_flashcard_loader.py`.
+
+### Step 2: quiz engine
+
+> Create `utils/quiz_engine.py`. Use the Strategy pattern: an abstract
+> `QuizMode` with `next_card()` (the next card, or `None` when finished) and
+> `record_result(card, correct)`. Three modes: `SequentialMode` (file order),
+> `RandomMode` (shuffled, never changing the caller's list, seedable for
+> tests) and `AdaptiveMode`. Adaptive starts with the cards missed most in
+> earlier sessions, then brings a card back a few cards after it is missed,
+> until it is answered correctly or has been asked three times, so a session
+> always ends. Use a `QuizModeFactory` to build a mode from its name, so a
+> new mode needs no change outside its class and the factory. Add
+> `QuizSession`, which takes a mode, checks answers ignoring case and extra
+> spaces, and keeps the statistics: total questions, accuracy, missed terms.
+> No `print` or `input` in this file. Tests first, in
+> `tests/test_quiz_modes.py` and `tests/test_quiz_session.py`.

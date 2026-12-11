@@ -153,3 +153,69 @@ def test_load_field_without_text_is_rejected(
 ) -> None:
     with pytest.raises(FlashcardLoadError, match=f'Card 1 .*"{field}"'):
         load_flashcards(save(deck, [{**API, field: value}]))
+
+
+# Damaged and hostile files
+
+
+def test_load_file_that_is_not_text_is_rejected(deck: Path) -> None:
+    deck.write_bytes(b"\xff\xfe\x00not text")
+
+    with pytest.raises(FlashcardLoadError, match="not UTF-8 text"):
+        load_flashcards(deck)
+
+
+def test_load_accepts_the_mark_that_windows_editors_add(deck: Path) -> None:
+    deck.write_bytes(b"\xef\xbb\xbf" + json.dumps([API, DNS]).encode())
+
+    assert load_flashcards(deck) == CARDS
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["[" * 200_000, '[{"front": "API", "back": ' + "9" * 5000 + "}]"],
+    ids=["nested too deeply", "number too long"],
+)
+def test_load_json_that_python_cannot_hold_is_rejected(deck: Path, text: str) -> None:
+    deck.write_text(text, encoding="utf-8")
+
+    with pytest.raises(FlashcardLoadError, match="not valid JSON"):
+        load_flashcards(deck)
+
+
+def test_load_file_name_that_is_too_long_is_rejected(tmp_path: Path) -> None:
+    with pytest.raises(FlashcardLoadError, match="Cannot read the deck"):
+        load_flashcards(tmp_path / ("x" * 300))
+
+
+@pytest.mark.parametrize("field", ["front", "back"])
+@pytest.mark.parametrize(
+    "text", ["\x1b[2JAPI", "API\x07", "API\x9b31m", "API\ud800"], ids=ascii
+)
+def test_load_text_that_could_control_the_terminal_is_rejected(
+    deck: Path, field: str, text: str
+) -> None:
+    with pytest.raises(FlashcardLoadError, match=f'Card 2: "{field}".*hidden'):
+        load_flashcards(save(deck, [API, {**DNS, field: text}]))
+
+
+@pytest.mark.parametrize("mark", list("‪‫‬‭‮⁦⁧⁨⁩"), ids=ascii)
+def test_load_text_that_could_be_shown_in_disguise_is_rejected(
+    deck: Path, mark: str
+) -> None:
+    """These marks change the direction of the text after them."""
+    with pytest.raises(FlashcardLoadError, match='Card 1: "back".*hidden'):
+        load_flashcards(save(deck, [{"front": "API", "back": f"abc{mark}def"}]))
+
+
+def test_load_accepts_line_breaks_in_a_card(deck: Path) -> None:
+    save(deck, [{"front": "One\n\ttwo", "back": "three"}])
+
+    assert load_flashcards(deck) == [Flashcard("One\n\ttwo", "three")]
+
+
+def test_load_accepts_languages_written_right_to_left(deck: Path) -> None:
+    hebrew = "שלום‏!"
+    save(deck, [{"front": hebrew, "back": "hello"}])
+
+    assert load_flashcards(deck) == [Flashcard(hebrew, "hello")]

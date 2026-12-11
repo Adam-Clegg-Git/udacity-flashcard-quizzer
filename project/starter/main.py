@@ -89,8 +89,8 @@ def play(args: argparse.Namespace, ui: ConsoleUI) -> None:
     session = QuizSession(mode, allow_typos=args.allow_typos)
     ui.welcome(mode.cards_left, args.mode)
     ask_questions(session, ui)
-    ui.summary(session.stats)
 
+    # Save before showing the summary, so a broken screen cannot lose the answers.
     if history and session.records:
         history.record(args.file, session.records)
         try:
@@ -99,6 +99,8 @@ def play(args: argparse.Namespace, ui: ConsoleUI) -> None:
             warn(str(error))
     if args.export and session.records:
         export_results(args.export, session.records)
+    ui.summary(session.stats)
+    if args.export and session.records:
         ui.exported(args.export)
 
 

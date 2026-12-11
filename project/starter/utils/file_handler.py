@@ -31,10 +31,12 @@ def load_flashcards(path: str | Path) -> list[Flashcard]:
     """
     path = Path(path)
     data = _parse(_read(path), path)
-    return [
+    cards = [
         _to_flashcard(card, position)
         for position, card in enumerate(_find_cards(data, path), start=1)
     ]
+    _check_fronts_differ(cards)
+    return cards
 
 
 def _read(path: Path) -> str:
@@ -81,6 +83,18 @@ def _find_cards(data: Any, path: Path) -> list[Any]:
     if not data:
         raise FlashcardLoadError(f"{path} has no cards.")
     return data
+
+
+def _check_fronts_differ(cards: list[Flashcard]) -> None:
+    """Refuse two cards with the same front, as their progress would be mixed up."""
+    first_with: dict[str, int] = {}
+    for position, card in enumerate(cards, start=1):
+        front = card.front.casefold()
+        if front in first_with:
+            raise FlashcardLoadError(
+                f'Card {position} has the same "front" as card {first_with[front]}.'
+            )
+        first_with[front] = position
 
 
 def _to_flashcard(card: Any, position: int) -> Flashcard:

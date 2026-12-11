@@ -104,7 +104,9 @@ class AdaptiveMode(QuizMode):
     def record_result(self, card: Flashcard, correct: bool) -> None:
         """Arrange for a missed card to be asked again, up to the limit."""
         self._times_asked[card] += 1
-        if not correct and self._times_asked[card] < self.MAX_TIMES:
+        # A card listed twice in the deck is still waiting to be asked again.
+        times = self._times_asked[card] + self._waiting.count(card)
+        if not correct and times < self.MAX_TIMES:
             self._waiting.insert(self.CARDS_BETWEEN, card)
 
 

@@ -2,6 +2,7 @@
 
 import sys
 from collections.abc import Callable, Mapping, Sequence
+from pathlib import Path
 from typing import TextIO
 
 from utils.history import CardProgress
@@ -96,6 +97,10 @@ class ConsoleUI:
         self._print("Terms missed:")
         for card in stats.missed:
             self._print(f"  {_one_line(card.front)}: {_one_line(card.back)}")
+
+    def exported(self, path: Path) -> None:
+        """Say where the results were saved."""
+        self._print(f"Results saved to {path}")
 
     def progress_report(
         self, cards: Sequence[Flashcard], progress: Mapping[str, CardProgress]

@@ -7,6 +7,7 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
+from utils.exporter import ExportError, check_can_export, export_results
 from utils.file_handler import FlashcardLoadError, load_flashcards
 from utils.history import HistoryError, ProgressHistory
 from utils.quiz_engine import QuizModeFactory, QuizSession, is_correct
@@ -37,10 +38,17 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="accept a long answer with one spelling mistake",
     )
-    parser.add_argument(
+    either = parser.add_mutually_exclusive_group()
+    either.add_argument(
         "--stats",
         action="store_true",
         help="show your saved progress on the deck, without a quiz",
+    )
+    either.add_argument(
+        "--export",
+        type=Path,
+        metavar="FILE",
+        help="save the results as CSV in a new file",
     )
     parser.add_argument(
         "--history",
@@ -53,15 +61,20 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def play(args: argparse.Namespace, ui: ConsoleUI) -> None:
-    """Hold a quiz, show the summary and save the progress.
+    """Hold a quiz, show the summary, and save the progress and any export.
 
     The quiz goes ahead even if progress cannot be loaded or saved. A progress
     file that is damaged is left as it is, in case it can be repaired.
 
     Raises:
         FlashcardLoadError: If the deck cannot be used.
+        ExportError: If the results cannot be exported.
     """
     cards = load_flashcards(args.file)
+    if args.export:
+        check_can_export(args.export)
+        if os.path.realpath(args.export) == os.path.realpath(args.history):
+            raise ExportError("--export and --history cannot be the same file.")
     history: ProgressHistory | None = None
     try:
         history = ProgressHistory.load(args.history)
@@ -84,6 +97,9 @@ def play(args: argparse.Namespace, ui: ConsoleUI) -> None:
             history.save(args.history)
         except HistoryError as error:
             warn(str(error))
+    if args.export and session.records:
+        export_results(args.export, session.records)
+        ui.exported(args.export)
 
 
 def ask_questions(session: QuizSession, ui: ConsoleUI) -> None:
@@ -149,7 +165,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         else:
             play(args, ui)
         sys.stdout.flush()
-    except (FlashcardLoadError, HistoryError) as error:
+    except (FlashcardLoadError, HistoryError, ExportError) as error:
         print(f"Error: {error}", file=sys.stderr)
         return 1
     except KeyboardInterrupt:

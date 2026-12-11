@@ -165,6 +165,10 @@ def test_adaptive_mode_ends_even_if_every_answer_is_wrong() -> None:
     assert [asked.count(card) for card in DECK] == [3, 3, 3, 3, 3]
 
 
+def test_adaptive_mode_asks_a_card_listed_twice_at_most_three_times() -> None:
+    assert play(AdaptiveMode([A, B, A]), missed=[A]).count(A) == 3
+
+
 def test_adaptive_mode_starts_with_the_cards_missed_most_before() -> None:
     mode = AdaptiveMode(DECK, miss_rates={"B": 0.25, "D": 0.75})
 

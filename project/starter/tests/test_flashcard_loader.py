@@ -169,6 +169,17 @@ def test_load_field_without_text_is_rejected(
         load_flashcards(save(deck, [{**API, field: value}]))
 
 
+@pytest.mark.parametrize("front", ["DNS", "dns", " DNS "])
+def test_load_card_that_repeats_a_front_is_rejected(deck: Path, front: str) -> None:
+    """Progress is saved by front, so two cards with one front would share it."""
+    save(deck, [API, DNS, {"front": front, "back": "Do Not Say"}])
+
+    with pytest.raises(
+        FlashcardLoadError, match='Card 3 has the same "front" as card 2'
+    ):
+        load_flashcards(deck)
+
+
 # Damaged and hostile files
 
 

@@ -1,6 +1,8 @@
 """Tests for the command line: its flags, messages and exit codes."""
 
+import io
 import json
+import os
 import sys
 from collections.abc import Callable
 from pathlib import Path
@@ -444,3 +446,26 @@ def test_export_and_stats_cannot_be_used_together(
         run("--stats", "--export", str(results))
 
     assert stopped.value.code == 2
+
+
+class BrokenScreen(io.StringIO):
+    """Output that breaks when the summary is printed, as a closed pipe does."""
+
+    def write(self, text: str) -> int:
+        """Accept text until the summary starts."""
+        if "Session summary" in text:
+            raise BrokenPipeError(32, "Broken pipe")
+        return super().write(text)
+
+    def fileno(self) -> int:
+        """Return a file that throws its output away."""
+        return os.open(os.devnull, os.O_WRONLY)
+
+
+def test_progress_is_saved_even_if_the_output_breaks_at_the_end(
+    run: Callable[..., int], progress: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("sys.stdout", BrokenScreen())
+
+    assert run(typing=["one", "wrong"]) == 0
+    assert saved_counts(progress) == {"A": (1, 0), "B": (1, 1)}

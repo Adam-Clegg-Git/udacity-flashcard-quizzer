@@ -260,3 +260,27 @@ def test_stats_with_damaged_progress_exits_with_code_1(
     assert capsys.readouterr().err == (
         f"Error: The progress file is damaged: {progress}\n"
     )
+
+
+# Closed input and output, which Python sets to None
+
+
+def test_closed_input_ends_the_quiz(
+    deck: Path, progress: Path, monkeypatch: pytest.MonkeyPatch, capsys: Capture
+) -> None:
+    monkeypatch.setattr("sys.stdin", None)
+
+    assert app.main(["-f", str(deck), "--history", str(progress)]) == 0
+
+    captured = capsys.readouterr()
+    assert captured.err == ""
+    assert "Session summary" in captured.out
+
+
+def test_closed_output_is_not_an_error(
+    run: Callable[..., int], progress: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("sys.stdout", None)
+
+    assert run(typing=["one", "wrong"]) == 0
+    assert saved_counts(progress) == {"A": (1, 0), "B": (1, 1)}

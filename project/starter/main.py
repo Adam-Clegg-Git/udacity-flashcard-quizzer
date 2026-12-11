@@ -97,9 +97,15 @@ def play(args: argparse.Namespace, ui: ConsoleUI) -> None:
             history.save(args.history)
         except HistoryError as error:
             warn(str(error))
+    export_failed: ExportError | None = None
     if args.export and session.records:
-        export_results(args.export, session.records)
+        try:
+            export_results(args.export, session.records)
+        except ExportError as error:
+            export_failed = error
     ui.summary(session.stats)
+    if export_failed:
+        raise export_failed
     if args.export and session.records:
         ui.exported(args.export)
 

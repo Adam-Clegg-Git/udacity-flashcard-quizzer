@@ -1,10 +1,19 @@
 """Load flashcard decks from JSON files and check that they are valid."""
 
 import json
+import unicodedata
 from pathlib import Path
 from typing import Any
 
 from utils.models import Flashcard
+
+# Unicode categories that could control the terminal (Cc, such as the escape that
+# starts a colour code) or cannot be printed at all (Cs, half of a character).
+_UNSAFE_CATEGORIES = {"Cc", "Cs"}
+_SAFE_CONTROLS = {"\n", "\t"}
+# Marks that change the direction of the text after them, so that a card can look
+# like something it is not. Right-to-left languages work without them.
+_UNSAFE_DIRECTIONS = {"LRE", "RLE", "LRO", "RLO", "PDF", "LRI", "RLI", "FSI", "PDI"}
 
 
 class FlashcardLoadError(Exception):
@@ -30,12 +39,16 @@ def load_flashcards(path: str | Path) -> list[Flashcard]:
 
 def _read(path: Path) -> str:
     """Return the text in a file."""
-    if path.is_dir():
-        raise FlashcardLoadError(f"The deck is a folder, not a file: {path}")
     try:
-        return path.read_text(encoding="utf-8")
+        # Inside the try, because is_dir() can fail too on some Python versions.
+        if path.is_dir():
+            raise FlashcardLoadError(f"The deck is a folder, not a file: {path}")
+        # "utf-8-sig" skips the mark that some Windows editors put at the start.
+        return path.read_text(encoding="utf-8-sig")
     except FileNotFoundError as error:
         raise FlashcardLoadError(f"Deck not found: {path}") from error
+    except UnicodeDecodeError as error:
+        raise FlashcardLoadError(f"The deck is not UTF-8 text: {path}") from error
     except OSError as error:
         reason = error.strerror or str(error)
         raise FlashcardLoadError(f"Cannot read the deck {path}: {reason}") from error
@@ -49,6 +62,11 @@ def _parse(text: str, path: Path) -> Any:
         raise FlashcardLoadError(
             f"{path} is not valid JSON: {error.msg} "
             f"(line {error.lineno}, column {error.colno})"
+        ) from error
+    except (RecursionError, ValueError) as error:
+        raise FlashcardLoadError(
+            f"{path} is not valid JSON for a deck: it has too many brackets inside "
+            "each other, or a number that is too long."
         ) from error
 
 
@@ -84,4 +102,18 @@ def _get_text(card: dict[str, Any], field: str, position: int) -> str:
     text = card.get(field)
     if not isinstance(text, str) or not text.strip():
         raise FlashcardLoadError(f'Card {position} needs text in "{field}".')
+    if any(_is_unsafe(character) for character in text):
+        raise FlashcardLoadError(
+            f'Card {position}: "{field}" has hidden control characters. Remove them.'
+        )
     return text.strip()
+
+
+def _is_unsafe(character: str) -> bool:
+    """Return whether a character could control the terminal or disguise text."""
+    if character in _SAFE_CONTROLS:
+        return False
+    return (
+        unicodedata.category(character) in _UNSAFE_CATEGORIES
+        or unicodedata.bidirectional(character) in _UNSAFE_DIRECTIONS
+    )

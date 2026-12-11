@@ -228,8 +228,8 @@ def test_progress_report_lists_at_most_five_hardest_cards(
         cards, {card.front: CardProgress(9, n) for n, card in enumerate(cards, 1)}
     )
 
-    lines = screen.getvalue().splitlines()
-    listed = lines[lines.index("Hardest cards:") + 1 :]
+    _, hardest = screen.getvalue().split("Hardest cards:\n")
+    listed = hardest.splitlines()
     assert [line.split(":")[0].strip() for line in listed] == [
         "card 7",
         "card 6",

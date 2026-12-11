@@ -1,7 +1,7 @@
 """Everything the user sees on the screen and types at the keyboard."""
 
 import sys
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from pathlib import Path
 from typing import TextIO
 
@@ -111,16 +111,24 @@ class ConsoleUI:
         if not asked:
             self._print("No saved progress for this deck yet.")
             return
-        attempts = sum(card.attempts for card in asked.values())
-        misses = sum(card.misses for card in asked.values())
+        self._progress_totals(asked.values(), len(fronts))
+        self._hardest_cards(asked)
+
+    def _progress_totals(self, asked: Collection[CardProgress], in_deck: int) -> None:
+        """Show the totals for the cards that have been asked."""
+        attempts = sum(card.attempts for card in asked)
+        misses = sum(card.misses for card in asked)
         self._print("Saved progress")
         self._table(
             [
-                ("Cards practised", f"{len(asked)} of {len(fronts)}"),
+                ("Cards practised", f"{len(asked)} of {in_deck}"),
                 ("Answers given", str(attempts)),
                 ("Accuracy", f"{100 * (attempts - misses) / attempts:.1f}%"),
             ]
         )
+
+    def _hardest_cards(self, asked: Mapping[str, CardProgress]) -> None:
+        """List the cards missed most often, if any were missed."""
         missed = [(front, card) for front, card in asked.items() if card.misses]
         missed.sort(key=lambda item: item[1].miss_rate, reverse=True)
         if missed:

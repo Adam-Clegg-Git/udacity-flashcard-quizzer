@@ -64,8 +64,12 @@ def play(args: argparse.Namespace, ui: ConsoleUI) -> None:
         warn(f"{error}. Progress will not be saved.")
     miss_rates = history.miss_rates(args.file) if history else {}
 
-    session = QuizSession(QuizModeFactory.create(args.mode, cards, miss_rates))
-    ui.welcome(len(cards), args.mode)
+    mode = QuizModeFactory.create(args.mode, cards, miss_rates)
+    if not mode.cards_left:
+        ui.nothing_to_review()
+        return
+    session = QuizSession(mode)
+    ui.welcome(mode.cards_left, args.mode)
     ask_questions(session, ui)
     ui.summary(session.stats)
 

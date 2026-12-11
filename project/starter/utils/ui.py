@@ -54,6 +54,10 @@ class ConsoleUI:
         self._print(f"Flashcard Quizzer: {card_count} {cards}, {mode} mode.")
         self._print(f'Type "{EXIT_WORD}" or press Ctrl+C to stop.')
 
+    def nothing_to_review(self) -> None:
+        """Say that there is no quiz because no card has been missed."""
+        self._print("Nothing to review: no missed cards in this deck yet.")
+
     def ask(self, card: Flashcard, number: int) -> str | None:
         """Ask a question and return the answer, or None if the user is leaving."""
         self._print(f"\n{number}. {card.front}")

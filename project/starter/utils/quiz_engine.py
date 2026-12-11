@@ -28,6 +28,11 @@ class QuizMode(ABC):
             raise ValueError("A quiz needs at least one card.")
         self._waiting = deque(cards)
 
+    @property
+    def cards_left(self) -> int:
+        """How many cards are waiting to be asked."""
+        return len(self._waiting)
+
     @abstractmethod
     def next_card(self) -> Flashcard | None:
         """Return the next card to ask, or None when the quiz is over."""
@@ -99,6 +104,30 @@ class AdaptiveMode(QuizMode):
             self._waiting.insert(self.CARDS_BETWEEN, card)
 
 
+class ReviewMode(QuizMode):
+    """Ask only the cards missed in earlier sessions, worst first, once each."""
+
+    def __init__(
+        self,
+        cards: Sequence[Flashcard],
+        miss_rates: Mapping[str, float] | None = None,
+    ) -> None:
+        """Keep only the cards missed before. There may be none.
+
+        Args:
+            cards: The deck.
+            miss_rates: As for AdaptiveMode.
+        """
+        super().__init__(cards)
+        rates = miss_rates or {}
+        missed = [card for card in cards if rates.get(card.front, 0.0) > 0]
+        self._waiting = deque(_worst_first(missed, rates))
+
+    def next_card(self) -> Flashcard | None:
+        """Return the next card to review, or None after the last."""
+        return self._take()
+
+
 def _worst_first(
     cards: Sequence[Flashcard], miss_rates: Mapping[str, float]
 ) -> list[Flashcard]:
@@ -116,6 +145,7 @@ class QuizModeFactory:
         "sequential": lambda cards, miss_rates: SequentialMode(cards),
         "random": lambda cards, miss_rates: RandomMode(cards),
         "adaptive": AdaptiveMode,
+        "review": ReviewMode,
     }
 
     @classmethod

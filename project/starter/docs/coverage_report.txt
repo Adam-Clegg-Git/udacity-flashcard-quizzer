@@ -1,0 +1,19 @@
+Test coverage report, 2026-12-11
+Command: python -m pytest --cov=. --cov-report=term-missing
+Application code only: tests are left out of the figure (see pyproject.toml).
+
+_______________ coverage: platform linux, python 3.14.4-final-0 ________________
+
+Name                    Stmts   Miss Branch BrPart  Cover   Missing
+-------------------------------------------------------------------
+main.py                   102      8     26      1    93%   154, 173-178, 183
+utils/__init__.py           0      0      0      0   100%
+utils/exporter.py          42      0      8      0   100%
+utils/file_handler.py      55      0     16      0   100%
+utils/history.py           63      0      8      1    99%   83->exit
+utils/models.py             3      0      0      0   100%
+utils/quiz_engine.py      114      0     10      0   100%
+utils/ui.py                85      0     14      0   100%
+-------------------------------------------------------------------
+TOTAL                     464      8     82      2    98%
+286 passed in 0.82s

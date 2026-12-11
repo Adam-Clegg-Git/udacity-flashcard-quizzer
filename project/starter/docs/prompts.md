@@ -1,7 +1,42 @@
 # Prompts
 
-Claude Code wrote the step prompts below from the project brief. Each one was
-committed before the code for its step.
+i gave Claude Code the project brief and a rules file from my earlier projects.
+Claude Code wrote the nine step prompts below from them, and each one was committed
+before the code for its step. [`ai_edit_log.md`](ai_edit_log.md) has what came back and
+what changed.
+
+## My rules file
+
+These are three of its rules:
+
+> Build one step at a time [...]: write the test, run it and see it fail, commit; write
+> the code, run it and see it pass, commit. Then start the next step.
+
+> Test names describe the behaviour they pin.
+
+> Delete or weaken each guard on purpose and confirm a test fails.
+
+## Checks
+
+Three checks had no step prompt. Each came from a line in the brief, my rules file or
+the rubric:
+
+- **Trying to break the program:** the app "should crash gracefully with a helpful
+  error message, not a stack trace" (brief).
+- **Testing the tests:** "delete or weaken each guard on purpose and confirm a test
+  fails" (rules file).
+- **Checklist review:** "Review all AI-generated code using the provided checklist"
+  (rubric).
+
+## Where each prompt is logged
+
+| Prompt | Entry in [`ai_edit_log.md`](ai_edit_log.md) |
+|---|---|
+| Steps 1 to 4 | 1 to 4 |
+| Trying to break the program | 5 |
+| Steps 5 to 9 | 6 to 10 |
+| Testing the tests | 11 |
+| Checklist review | 12 |
 
 ## Build step prompts
 

@@ -29,6 +29,7 @@ Entries name their git commits, so each change can be checked with
 | 10 | Refactoring | **Accepted** after review |
 | 11 | Testing the tests | **Modified:** three gaps, two checks removed |
 | 12 | Checklist review | **Accepted**, with one limit noted |
+| 13 | Final review | **Modified:** three faults, two ideas left out |
 
 ---
 
@@ -403,11 +404,45 @@ was reviewed before the next one started.
 
 ---
 
+## 2026-12-11 - 13. Final review
+
+**Context:** i read through `quiz_engine.py`, with Claude Code explaining each part,
+and tried adaptive mode for myself.
+
+**AI Tool Used:** Claude Code
+
+**Prompt/Request:** "look for issues and improve now as final prompt, then audit once
+more rubrick is satisfied" (see [`prompts.md`](prompts.md)).
+
+**AI Response:** Three faults, and two ideas that were left out.
+
+**Changes Made:**
+
+| Fault | Before | Now |
+|---|---|---|
+| A deck listing a card twice | Asked it four times, and mixed its saved progress | Refused when loading (`e69ea2a` tests, `954fb85` fix) |
+| The output breaks while the summary is printed | The quiz's progress was lost, the limit from entry 12 | Progress is saved before the summary (same commits) |
+| That fix moved the export before the summary too | A failed export hid the summary | The summary is shown, then the error (`aa7c9c8` test, `17fa289` fix) |
+
+**Reasoning:** Two ideas were left out. All four modes have the same `next_card`, and
+it was kept in each, the reasoning being that the brief asks for an abstract `QuizMode`
+and this is the method a spaced repetition mode would change. "Secure Shell." with a
+full stop is still wrong by default, because `--allow-typos` already accepts it. However
+the trade off is four copies of one short method.
+
+**Outcome:** 291 tests pass on Python 3.10 and 3.14, with 99% coverage. 392 of 398 small
+breaks are noticed, and the 6 left are the same harmless ones as in entry 11.
+
+**Lessons Learned:** The third fault came from fixing the second. Every fix needs the
+same tests as new code.
+
+---
+
 ## Summary statistics
 
-- **Total AI interactions logged:** 12
-- **Lines of AI-generated code used:** 976 application, 1,875 test
-- **Lines changed after the first version of each module:** 203 added, 22 removed
+- **Total AI interactions logged:** 13
+- **Lines of AI-generated code used:** 1,000 application, 1,917 test
+- **Lines changed after the first version of each module:** 230 added, 25 removed
 - **Most helpful interaction:** 5, because it found faults that all the passing tests
   had missed
 - **Most challenging interaction:** 8, because the simple rule was the wrong one

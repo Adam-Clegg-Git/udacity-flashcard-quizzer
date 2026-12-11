@@ -28,6 +28,13 @@ the rubric:
 - **Checklist review:** "Review all AI-generated code using the provided checklist"
   (rubric).
 
+## My final request
+
+After reading through `quiz_engine.py`:
+
+> look for issues and improve now as final prompt, then audit once more rubrick is
+> satisfied
+
 ## Where each prompt is logged
 
 | Prompt | Entry in [`ai_edit_log.md`](ai_edit_log.md) |
@@ -37,6 +44,7 @@ the rubric:
 | Steps 5 to 9 | 6 to 10 |
 | Testing the tests | 11 |
 | Checklist review | 12 |
+| My final request | 13 |
 
 ## Build step prompts
 

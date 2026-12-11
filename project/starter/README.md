@@ -113,7 +113,8 @@ Save a UTF-8 JSON file in either format. Every card needs text in `front` and
 {"cards": [{"front": "API", "back": "Application Programming Interface"}]}
 ```
 
-Avoid a card whose answer is the word "exit", because typing it ends the quiz.
+Each card needs a different front, as progress is saved by front. Avoid a card
+whose answer is the word "exit", because typing it ends the quiz.
 
 ## How it works
 
@@ -178,7 +179,7 @@ for "symmetric key".
 - **One exception type per module.** Modules raise `FlashcardLoadError`,
   `HistoryError` or `ExportError`. Only `main.py` turns them into messages and exit codes.
 - **Saved progress is never half-written.** It goes to a temporary file that then
-  replaces the old one. A damaged file gives a warning and is left alone.
+  replaces the old one, before the summary is shown. A damaged file gives a warning and is left alone.
 - **Exports are safe.** They never overwrite a file, the path is checked before the
   quiz starts, and a card starting with `=` cannot run as a formula.
 - **Decks are not trusted.** A card holding terminal control codes is refused,
@@ -195,7 +196,7 @@ python -m flake8 .
 python -m mypy .
 ```
 
-286 tests, 98% coverage, and no errors from any tool. The saved results are in
+291 tests, 99% coverage, and no errors from any tool. The saved results are in
 [`docs/coverage_report.txt`](docs/coverage_report.txt) and
 [`docs/quality_report.txt`](docs/quality_report.txt).
 

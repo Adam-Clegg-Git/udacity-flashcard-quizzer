@@ -29,8 +29,7 @@ it spends as long on terms you know as on terms you don't.
 
 - **Key decision:** the quiz logic never prints or reads. The screen code is
   separate, so the logic can be tested without a keyboard.
-- **Architecture:** six small modules joined by main.py. The README has
-  diagrams.
+- **Architecture:** six small modules joined by main.py.
 - **Technology:** Python 3.10+ with no runtime dependencies. pytest, black,
   isort, flake8 and mypy check the code.
 
@@ -59,12 +58,13 @@ it spends as long on terms you know as on terms you don't.
    projects. It wrote a prompt for each step, all in prompts.md.
 2. **Tasks:** AI wrote the prompts, tests, code and documents.
 3. **Validation:** tests were written first and seen to fail. Then the code was
-   checked with the linters, the review checklist and attempts to break it.
+   checked with linters, the checklist and attempts to break it, and i read through
+   the quiz engine.
 4. **Refining:** each crash got a failing test before its fix.
 
 ### Most Valuable AI Interactions
 
-The [AI edit log](ai_edit_log.md) has all 12.
+The [AI edit log](ai_edit_log.md) has all 13.
 
 #### Example 1: The deck loader
 
@@ -119,9 +119,9 @@ must be exact, and it is off by default because the brief asks for a match.
 
 ### Testing Strategy
 
-The project was test-driven. 286 tests give 98% coverage. Unit tests cover each
+The project was test-driven. 291 tests give 99% coverage. Unit tests cover each
 module, and integration tests run the real program from start to finish. To test
-the tests, the code was broken in 381 small ways. They caught 375, and the other 6
+the tests, the code was broken in 398 small ways. They caught 392, and the other 6
 are harmless.
 
 ### Design Patterns Used
@@ -169,9 +169,9 @@ cases, such as a console that cannot show accented letters.
 
 ### Metrics
 
-- Lines of code: 976 application, 1,875 tests
-- Test coverage: 98%
-- Functions and classes: 73 and 16
+- Lines of code: 1,000 application, 1,917 tests
+- Test coverage: 99%
+- Functions and classes: 74 and 16
 - Linting: 0 errors
 
 ### Self-Assessment
@@ -226,7 +226,7 @@ there is a fault, go looking for it, and write the test before the fix.
 
 ### Appendix A: AI Interaction Log
 
-[ai_edit_log.md](ai_edit_log.md), especially entries 1, 5 and 8, and
+[ai_edit_log.md](ai_edit_log.md), especially entries 1, 5, 8 and 13, and
 [prompts.md](prompts.md).
 
 ### Appendix B: Code Statistics

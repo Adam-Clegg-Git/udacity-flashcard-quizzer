@@ -22,3 +22,9 @@ Thumbs.db
 
 # Logs
 *.log
+
+# Tools
+.mypy_cache/
+
+# Quiz progress saved by the app
+quiz_history.json

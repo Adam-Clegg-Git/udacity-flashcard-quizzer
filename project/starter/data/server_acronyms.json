@@ -1,0 +1,17 @@
+[
+  {"front": "DHCP", "back": "Dynamic Host Configuration Protocol"},
+  {"front": "FTP", "back": "File Transfer Protocol"},
+  {"front": "ICMP", "back": "Internet Control Message Protocol"},
+  {"front": "LAN", "back": "Local Area Network"},
+  {"front": "LDAP", "back": "Lightweight Directory Access Protocol"},
+  {"front": "NAT", "back": "Network Address Translation"},
+  {"front": "NTP", "back": "Network Time Protocol"},
+  {"front": "RDP", "back": "Remote Desktop Protocol"},
+  {"front": "SMTP", "back": "Simple Mail Transfer Protocol"},
+  {"front": "SNMP", "back": "Simple Network Management Protocol"},
+  {"front": "SQL", "back": "Structured Query Language"},
+  {"front": "TCP", "back": "Transmission Control Protocol"},
+  {"front": "UDP", "back": "User Datagram Protocol"},
+  {"front": "URL", "back": "Uniform Resource Locator"},
+  {"front": "VM", "back": "Virtual Machine"}
+]

@@ -75,6 +75,13 @@ def test_export_reports_a_file_it_cannot_create(tmp_path: Path) -> None:
         export_results(tmp_path / "missing" / "results.csv", [])
 
 
+def test_export_reports_a_path_through_a_file(results: Path) -> None:
+    results.touch()
+
+    with pytest.raises(ExportError, match="Cannot save the results"):
+        export_results(results / "results.csv", [])
+
+
 def test_export_that_fails_part_way_leaves_no_file(
     results: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

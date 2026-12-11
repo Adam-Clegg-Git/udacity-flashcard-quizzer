@@ -143,10 +143,23 @@ def test_is_close_accepts_up_to_one_typo(answer: str) -> None:
 
 @pytest.mark.parametrize(
     "answer",
-    ["", "DNS", "Domain System", "Domian Nmae System", "Domain Nxxe System"],
+    [
+        "",
+        "DNS",
+        "Domain System",
+        "Domian Nmae System",
+        "Domain Nxxe System",
+        "Domain Name Stem",
+        "Domain Name Syxxstem",
+    ],
 )
 def test_is_close_rejects_more_than_one_typo(answer: str) -> None:
     assert not is_close(DNS, answer)
+
+
+@pytest.mark.parametrize("right", ["def", "IPv4", "port 80"])
+def test_is_close_accepts_a_short_answer_that_is_exact(right: str) -> None:
+    assert is_close(Flashcard("question", right), right.upper())
 
 
 @pytest.mark.parametrize(
@@ -198,6 +211,13 @@ def test_session_accepts_a_typo_only_if_allowed(allowed: bool, expected: bool) -
 
     assert session.answer("Domian Name System") is expected
     assert session.stats.correct == int(expected)
+
+
+def test_session_does_not_accept_a_typo_unless_told_to() -> None:
+    session = QuizSession(SequentialMode([DNS]))
+    session.next_card()
+
+    assert session.answer("Domian Name System") is False
 
 
 def test_session_that_allows_typos_still_rejects_wrong_answers() -> None:

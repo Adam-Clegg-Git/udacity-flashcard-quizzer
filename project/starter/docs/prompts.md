@@ -60,3 +60,11 @@ committed before the code for its step.
 > be read or saved, warn and carry on, and never overwrite a damaged file.
 > Tests first, in `tests/test_ui.py`, `tests/test_main.py` and
 > `tests/test_integration.py`.
+
+### Step 5: a deck for new hires
+
+> The brief asks for help with server acronyms. Add `data/server_acronyms.json`
+> with 15 server and networking acronyms a new hire would need, none of them
+> already in `glossary.json`. Leave out any acronym with more than one accepted
+> meaning or spelling, because the app would mark a right answer wrong. Write the
+> tests first.

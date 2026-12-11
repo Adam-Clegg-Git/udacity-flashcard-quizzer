@@ -103,7 +103,9 @@ def test_malformed_deck_shows_no_traceback(deck: Path) -> None:
     assert result.stderr.count("\n") == 1
 
 
-@pytest.mark.parametrize("name", ["glossary.json", "python_basics.json"])
+@pytest.mark.parametrize(
+    "name", ["glossary.json", "python_basics.json", "server_acronyms.json"]
+)
 def test_sample_deck_accepts_its_own_answers(tmp_path: Path, name: str) -> None:
     deck = tmp_path / name
     deck.write_bytes((PROJECT / "data" / name).read_bytes())

@@ -42,10 +42,24 @@ def test_load_valid_flashcards_object(deck: Path) -> None:
 
 
 @pytest.mark.parametrize(
-    ("name", "count"), [("glossary.json", 10), ("python_basics.json", 8)]
+    ("name", "count"),
+    [("glossary.json", 10), ("python_basics.json", 8), ("server_acronyms.json", 15)],
 )
 def test_load_sample_deck(name: str, count: int) -> None:
     assert len(load_flashcards(DATA / name)) == count
+
+
+def test_the_acronym_decks_never_ask_the_same_thing_twice() -> None:
+    cards = load_flashcards(DATA / "glossary.json")
+    cards += load_flashcards(DATA / "server_acronyms.json")
+
+    assert len({card.front for card in cards}) == len(cards)
+    assert len({card.back.lower() for card in cards}) == len(cards)
+
+
+def test_the_server_acronyms_spell_out_their_letters() -> None:
+    for card in load_flashcards(DATA / "server_acronyms.json"):
+        assert "".join(word[0] for word in card.back.split()) == card.front
 
 
 def test_load_accepts_a_path_given_as_text(deck: Path) -> None:

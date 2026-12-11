@@ -94,3 +94,9 @@ committed before the code for its step.
 > with code 1, with no traceback and without losing saved progress. Check the path
 > before the quiz starts, so nobody finishes a quiz and then loses the results.
 > Write the tests first.
+
+### Step 9: refactor the progress report
+
+> `progress_report` in `utils/ui.py` picks the cards, adds up the totals, prints a
+> table and prints the hardest cards. Split it into smaller functions without
+> changing any test or any output.

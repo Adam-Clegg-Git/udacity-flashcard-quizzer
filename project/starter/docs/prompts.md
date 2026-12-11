@@ -33,3 +33,14 @@ committed before the code for its step.
 > spaces, and keeps the statistics: total questions, accuracy, missed terms.
 > No `print` or `input` in this file. Tests first, in
 > `tests/test_quiz_modes.py` and `tests/test_quiz_session.py`.
+
+### Step 3: saved progress
+
+> Adaptive mode should use mistakes from earlier sessions. Create
+> `utils/history.py` with a `ProgressHistory` class that counts attempts and
+> misses per card, for each deck, in one JSON file. `load(path)` gives an
+> empty history if the file does not exist and raises `HistoryError` if it is
+> damaged. `save(path)` must never leave a half-written file behind. It needs
+> `record(deck, records)`, `miss_rates(deck)` for adaptive mode, and
+> `progress(deck)` for a lifetime report. Two decks must not mix, even if
+> they hold the same card. Tests first, in `tests/test_history.py`.

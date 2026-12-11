@@ -4,10 +4,10 @@
 
 i used Claude Code (Claude Opus 5.5) in the terminal. i gave it the project brief
 and a rules file from my earlier projects, which says to write each test first and
-see it fail. Claude Code split the work into nine steps and wrote a prompt for each,
-which are in [`prompts.md`](prompts.md). For each step it wrote the tests, then the
-code, then reviewed both and tried to break them. Claude Code drafted this log from
-what happened.
+see it fail. i had it build the project one step at a time, from nine step prompts that
+it drafted, which are in [`prompts.md`](prompts.md). For each step it wrote the tests,
+then the code, then reviewed both and tried to break them. Claude Code drafted this log
+from what happened.
 
 The starter code had no logic, so all the code here is AI-generated and all of it
 is tested.

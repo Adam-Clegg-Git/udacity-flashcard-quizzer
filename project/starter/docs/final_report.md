@@ -10,9 +10,10 @@ Flashcard Quizzer is a command-line app that quizzes you on flashcards from a
 JSON file. It asks cards in order, shuffled, adaptively, or only the ones you missed
 before. It remembers your results between sessions.
 
-It was built with Claude Code. i gave it the project brief and a rules file, and it
-split the work into nine steps. For each one it wrote a prompt, the tests and the code,
-then reviewed them and fixed what it found. Claude Code also drafted this report.
+It was built with Claude Code, one step at a time. i gave it the project brief and a
+rules file, and had it work through nine step prompts that it drafted from them. For each
+one it wrote the tests and code, then reviewed them and fixed what it found. Claude Code
+also drafted this report.
 
 The useful part of the project was not the code that worked first time, but the
 faults that passing tests had missed.

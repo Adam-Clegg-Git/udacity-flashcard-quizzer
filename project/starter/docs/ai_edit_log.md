@@ -406,8 +406,7 @@ was reviewed before the next one started.
 
 ## 2026-12-11 - 13. Final review
 
-**Context:** i read through `quiz_engine.py`, with Claude Code explaining each part,
-and tried adaptive mode for myself.
+**Context:** i read through `quiz_engine.py`, with Claude Code explaining each part.
 
 **AI Tool Used:** Claude Code
 

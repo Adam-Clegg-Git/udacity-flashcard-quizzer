@@ -68,3 +68,11 @@ committed before the code for its step.
 > already in `glossary.json`. Leave out any acronym with more than one accepted
 > meaning or spelling, because the app would mark a right answer wrong. Write the
 > tests first.
+
+### Step 6: review mode
+
+> Add a fourth quiz mode called `review` that only asks cards missed in earlier
+> sessions, worst first. It tests the claim that a new mode is one class in
+> `quiz_engine.py` and one line in the factory, so say if anything else has to
+> change. Decide what happens when there is nothing to review: it must not look
+> like an error or show an empty summary. Write the tests first.

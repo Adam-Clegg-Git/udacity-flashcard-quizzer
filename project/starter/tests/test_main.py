@@ -284,3 +284,34 @@ def test_closed_output_is_not_an_error(
 
     assert run(typing=["one", "wrong"]) == 0
     assert saved_counts(progress) == {"A": (1, 0), "B": (1, 1)}
+
+
+# Review mode
+
+
+def test_review_mode_asks_only_the_card_missed_last_session(
+    run: Callable[..., int], capsys: Capture
+) -> None:
+    run(typing=["one", "wrong"])
+    capsys.readouterr()
+
+    assert run("-m", "review", typing=["two"]) == 0
+
+    shown = capsys.readouterr().out
+    assert shown.startswith("Flashcard Quizzer: 1 card, review mode.\n")
+    assert "\n1. B\nCorrect!\n\nSession summary\n" in shown
+
+
+def test_review_mode_with_nothing_to_review_says_so(
+    run: Callable[..., int], progress: Path, capsys: Capture
+) -> None:
+    run(typing=["one", "two"])
+    before = progress.read_text(encoding="utf-8")
+    capsys.readouterr()
+
+    assert run("-m", "review") == 0
+
+    captured = capsys.readouterr()
+    assert captured.out == "Nothing to review: no missed cards in this deck yet.\n"
+    assert captured.err == ""
+    assert progress.read_text(encoding="utf-8") == before

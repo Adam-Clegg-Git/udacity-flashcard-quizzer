@@ -35,7 +35,7 @@ def test_is_correct_rejects_any_other_answer(answer: str) -> None:
 
 def test_is_correct_ignores_how_an_accent_is_stored() -> None:
     """Keyboards differ: one may send e with an accent as two characters."""
-    assert is_correct(Flashcard("coffee", "café"), "café")
+    assert is_correct(Flashcard("coffee", "caf\u00e9"), "cafe\u0301")
 
 
 # Keeping score

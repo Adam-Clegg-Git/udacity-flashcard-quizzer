@@ -199,7 +199,9 @@ def test_load_text_that_could_control_the_terminal_is_rejected(
         load_flashcards(save(deck, [API, {**DNS, field: text}]))
 
 
-@pytest.mark.parametrize("mark", list("‪‫‬‭‮⁦⁧⁨⁩"), ids=ascii)
+@pytest.mark.parametrize(
+    "mark", list("\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069"), ids=ascii
+)
 def test_load_text_that_could_be_shown_in_disguise_is_rejected(
     deck: Path, mark: str
 ) -> None:
@@ -215,7 +217,7 @@ def test_load_accepts_line_breaks_in_a_card(deck: Path) -> None:
 
 
 def test_load_accepts_languages_written_right_to_left(deck: Path) -> None:
-    hebrew = "שלום‏!"
+    hebrew = "\u05e9\u05dc\u05d5\u05dd\u200f!"
     save(deck, [{"front": hebrew, "back": "hello"}])
 
     assert load_flashcards(deck) == [Flashcard(hebrew, "hello")]

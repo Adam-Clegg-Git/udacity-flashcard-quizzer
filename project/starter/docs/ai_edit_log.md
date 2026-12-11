@@ -18,7 +18,7 @@ Entries name their git commits, so each change can be checked with
 | # | Interaction | Decision |
 |---|---|---|
 | 1 | Deck loader | **Modified:** three crashes and two other faults |
-| 2 | Quiz engine | **Accepted** the code, **rejected** how two tests were written |
+| 2 | Quiz engine | **Accepted** the code, **rejected** how some tests were written |
 | 3 | Saved progress | **Accepted**, and one line was removed later |
 | 4 | Command line | **Modified:** a test that mypy rejected |
 | 5 | Trying to break the program | **Modified:** five faults |
@@ -88,9 +88,10 @@ so a session always ends. [...] No `print` or `input` in this file."
 **AI Response:** A `QuizMode` base class, three modes, a factory and a `QuizSession`
 (`9af1c5b` tests, `24dbdc5` code). All 111 tests passed first time.
 
-**Changes Made:** None to the code. Two test files were **rejected** as written: they
-held invisible characters as raw text, which nobody could have reviewed. They are now
-written as visible codes such as `‮` (`ec185c5`).
+**Changes Made:** None to the code. Two test files were **rejected** as written: one
+held invisible characters, and the other held letters that look the same but are not, so
+nobody could have reviewed them. Both now use visible codes such as `\u202e`
+(`ec185c5`).
 
 **Reasoning:** The code was accepted, the reasoning being that each review question had
 a good answer. However the trade off is three classes where a few if statements would
@@ -129,8 +130,8 @@ prove it. However the trade off is more code than writing the file directly.
 
 **Outcome:** 144 tests pass.
 
-**Lessons Learned:** "Never leave a half-written file" worked better than asking for a
-safe save would have, because it can be tested.
+**Lessons Learned:** "Never leave a half-written file" is a useful thing to ask for,
+because it can be tested.
 
 ---
 
@@ -215,8 +216,8 @@ the trade off is that useful acronyms with two meanings, such as RAID, are not t
 
 **Outcome:** 210 tests pass.
 
-**Lessons Learned:** Saying why in the prompt ("because the app would mark a right
-answer wrong") is what made the rule clear.
+**Lessons Learned:** Tests can check that a deck loads, but not that its answers are
+true. A person has to check those.
 
 ---
 
@@ -259,8 +260,8 @@ the only real test of it.
 **Prompt/Request:** Step 7 in [`prompts.md`](prompts.md). The key part is "Before writing
 code, find wrong answers that the rule would accept by accident, and tighten it."
 
-**AI Response:** The simple rule, one letter wrong, was tried on 20 pairs of different
-answers. It accepted 15, including:
+**AI Response:** The simple rule, one letter wrong, was tried on 19 pairs of different
+answers. It accepted 14, including:
 
 | Right answer | Wrong answer it accepted | What stops it now |
 |---|---|---|
@@ -405,7 +406,7 @@ was reviewed before the next one started.
 ## Summary statistics
 
 - **Total AI interactions logged:** 12
-- **Lines of AI-generated code used:** 976 application, 1,872 test
+- **Lines of AI-generated code used:** 976 application, 1,875 test
 - **Lines changed after the first version of each module:** 203 added, 22 removed
 - **Most helpful interaction:** 5, because it found faults that all the passing tests
   had missed

@@ -2,8 +2,8 @@
 
 i had Claude Code build the project one step at a time, from the nine step prompts
 below. It drafted them from the project brief and a rules file from my earlier projects.
-Each one was committed before the code for its step. [`ai_edit_log.md`](ai_edit_log.md) has what came back and
-what changed.
+Each one was committed before the code for its step. [`ai_edit_log.md`](ai_edit_log.md)
+has what came back and what changed.
 
 ## My rules file
 

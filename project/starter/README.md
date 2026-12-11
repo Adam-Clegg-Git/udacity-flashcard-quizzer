@@ -201,7 +201,7 @@ python -m mypy .
 
 | Test file | Covers |
 |---|---|
-| `test_flashcard_loader.py` | Both deck formats, and every kind of bad deck |
+| `test_flashcard_loader.py` | Both deck formats, and many kinds of bad deck |
 | `test_quiz_modes.py` | The four modes and the factory |
 | `test_quiz_session.py` | Answer checking, typos and statistics |
 | `test_history.py` | Saving, loading and damaged progress files |

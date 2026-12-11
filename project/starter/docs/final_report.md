@@ -90,7 +90,7 @@ nothing to guess.
 
 **Context:** One wrong letter should not fail a long answer.  
 **AI Prompt:** Accept one typo, but first find wrong answers the rule would accept.  
-**AI Response:** The simple rule accepted 15 of 20 wrong answers, such as asymmetric
+**AI Response:** The simple rule accepted 14 of 19 wrong answers, such as asymmetric
 key for symmetric key.  
 **Your Changes:** That rule was rejected. Short answers, numbers and first letters
 must be exact, and it is off by default because the brief asks for a match.  
@@ -101,8 +101,8 @@ must be exact, and it is off by default because the brief asks for a match.
 - **It handles what the prompt lists.** The loader covered exactly the
   failures it was given. Its tests came from the same list, so they could not
   show what was missing.
-- **Its tests need reviewing too.** Two files held invisible characters that nobody
-  could have checked, so they were rejected and rewritten.
+- **Its tests need reviewing too.** One file held invisible characters that nobody
+  could have checked, so it was rejected and rewritten.
 - **It is strong on structure.** The patterns, types and module layout needed
   almost no changes. The weak spot was the world outside the code: odd files,
   odd consoles and closed pipes.
@@ -122,15 +122,15 @@ must be exact, and it is off by default because the brief asks for a match.
 The project was test-driven. 286 tests give 98% coverage. Unit tests cover each
 module, and integration tests run the real program from start to finish. To test
 the tests, the code was broken in 381 small ways. They caught 375, and the other 6
-are harmless, such as the spacing of the saved file.
+are harmless.
 
 ### Design Patterns Used
 
-- i chose the **Strategy pattern** for the quiz modes because they are different
-  ways of doing one job, choosing the next card. Review mode proved it, since the quiz
+- The brief asks for the **Strategy pattern**, and it fits because the modes are
+  different ways of doing one job, choosing the next card. Review mode proved it, since the quiz
   session did not change. The trade off is four classes where a few if statements
   would have worked.
-- i chose the **Factory pattern** so only one place turns a mode name into an
+- It also asks for the **Factory pattern**, so only one place turns a mode name into an
   object. The --mode choices come from it too, so they cannot disagree. The trade
   off is one more step to follow when reading the code.
 
@@ -159,17 +159,17 @@ is asked three times at most.
 
 ### Challenge 2: Faults the tests could not see
 
-**Problem:** All 200 tests passed, but the real program crashed on five unusual
-consoles, such as one that cannot show accented letters.  
-**Solution:** Replace what cannot be shown, and handle input or output that is closed.  
-**AI Involvement:** AI wrote the faults, then found them by trying to break the program.  
+**Problem:** All 200 tests passed, but the real program failed in five unusual
+cases, such as a console that cannot show accented letters.  
+**Solution:** Replace what cannot be shown, and handle closed input or output.  
+**AI Involvement:** AI wrote the faults, then found them by trying to break it.  
 **Lessons Learned:** Tests that replace the screen cannot find faults in the screen.
 
 ## Code Quality Analysis
 
 ### Metrics
 
-- Lines of code: 976 application, 1,872 tests
+- Lines of code: 976 application, 1,875 tests
 - Test coverage: 98%
 - Functions and classes: 73 and 16
 - Linting: 0 errors

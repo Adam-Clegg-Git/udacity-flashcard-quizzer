@@ -1,6 +1,7 @@
 """Tests for the command line: its flags, messages and exit codes."""
 
 import json
+import sys
 from collections.abc import Callable
 from pathlib import Path
 
@@ -283,6 +284,7 @@ def test_closed_input_ends_the_quiz(
     assert app.main(["-f", str(deck), "--history", str(progress)]) == 0
 
     captured = capsys.readouterr()
+    sys.stdin.close()
     assert captured.err == ""
     assert "Session summary" in captured.out
 
@@ -293,6 +295,7 @@ def test_closed_output_is_not_an_error(
     monkeypatch.setattr("sys.stdout", None)
 
     assert run(typing=["one", "wrong"]) == 0
+    sys.stdout.close()
     assert saved_counts(progress) == {"A": (1, 0), "B": (1, 1)}
 
 

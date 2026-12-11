@@ -44,3 +44,19 @@ committed before the code for its step.
 > `record(deck, records)`, `miss_rates(deck)` for adaptive mode, and
 > `progress(deck)` for a lifetime report. Two decks must not mix, even if
 > they hold the same card. Tests first, in `tests/test_history.py`.
+
+### Step 4: command line and screen output
+
+> Create `utils/ui.py` with a `ConsoleUI` class that does all the printing
+> and reading: a welcome line, the question, feedback (green for correct, red
+> for incorrect, with the right answer), and a summary table with total
+> questions, accuracy and the missed terms. Take the input function and
+> output stream as arguments so tests need no real terminal. Colour only a
+> real terminal, and respect `NO_COLOR`. Then `main.py`: `argparse` flags
+> `-f/--file`, `-m/--mode`, `--stats` (show saved progress for the deck and
+> exit) and `--history` (where progress is kept). Typing "exit", Ctrl+C or
+> Ctrl+D ends the quiz and still shows the summary. Any bad file prints one
+> line to stderr and exits with code 1, never a traceback. If progress cannot
+> be read or saved, warn and carry on, and never overwrite a damaged file.
+> Tests first, in `tests/test_ui.py`, `tests/test_main.py` and
+> `tests/test_integration.py`.

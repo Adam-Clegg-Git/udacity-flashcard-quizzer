@@ -1,0 +1,262 @@
+"""Tests for the command line: its flags, messages and exit codes."""
+
+import json
+from collections.abc import Callable
+from pathlib import Path
+
+import pytest
+
+import main as app
+
+Typed = str | type[BaseException]
+Capture = pytest.CaptureFixture[str]
+
+
+@pytest.fixture
+def deck(tmp_path: Path) -> Path:
+    """Return a deck of two cards, A and B, with the answers one and two."""
+    path = tmp_path / "deck.json"
+    cards = [{"front": "A", "back": "one"}, {"front": "B", "back": "two"}]
+    path.write_text(json.dumps(cards), encoding="utf-8")
+    return path
+
+
+@pytest.fixture
+def progress(tmp_path: Path) -> Path:
+    """Return where progress is saved. The file does not exist yet."""
+    return tmp_path / "progress.json"
+
+
+@pytest.fixture
+def run(
+    deck: Path, progress: Path, monkeypatch: pytest.MonkeyPatch
+) -> Callable[..., int]:
+    """Return a function that runs the app on the deck and gives its exit code.
+
+    It takes extra flags, and what the user types. An exception in that list is
+    raised, the way Ctrl+C raises KeyboardInterrupt.
+    """
+
+    def start(*flags: str, typing: list[Typed] | None = None) -> int:
+        keyboard = iter(typing or [])
+
+        def read(prompt: str = "") -> str:
+            typed = next(keyboard)
+            if isinstance(typed, str):
+                return typed
+            raise typed
+
+        monkeypatch.setattr("builtins.input", read)
+        return app.main(["-f", str(deck), "--history", str(progress), *flags])
+
+    return start
+
+
+def saved_counts(progress: Path) -> dict[str, tuple[int, int]]:
+    """Return the saved attempts and misses for each card in the only deck."""
+    (cards,) = json.loads(progress.read_text(encoding="utf-8"))["decks"].values()
+    return {front: (card["attempts"], card["misses"]) for front, card in cards.items()}
+
+
+# Flags
+
+
+def test_help_lists_every_flag(capsys: Capture) -> None:
+    with pytest.raises(SystemExit) as stopped:
+        app.main(["--help"])
+
+    shown = capsys.readouterr().out
+    assert stopped.value.code == 0
+    for flag in ("-f", "--file", "-m", "--mode", "--stats", "--history"):
+        assert flag in shown
+
+
+@pytest.mark.parametrize("flags", [[], ["-f", "deck.json", "-m", "backwards"]])
+def test_wrong_flags_exit_with_code_2(flags: list[str], capsys: Capture) -> None:
+    with pytest.raises(SystemExit) as stopped:
+        app.main(flags)
+
+    assert stopped.value.code == 2
+    assert "usage:" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("mode", ["sequential", "random", "adaptive", "Adaptive"])
+def test_mode_flag_chooses_the_mode(
+    run: Callable[..., int], capsys: Capture, mode: str
+) -> None:
+    assert run("-m", mode, typing=["exit"]) == 0
+    assert f"2 cards, {mode.lower()} mode." in capsys.readouterr().out
+
+
+def test_mode_is_sequential_unless_chosen(
+    run: Callable[..., int], capsys: Capture
+) -> None:
+    run(typing=["exit"])
+
+    assert "sequential mode" in capsys.readouterr().out
+
+
+# Playing
+
+
+@pytest.mark.parametrize("leave", ["exit", KeyboardInterrupt, EOFError])
+def test_leaving_early_still_shows_the_summary(
+    run: Callable[..., int], capsys: Capture, leave: Typed
+) -> None:
+    assert run(typing=["wrong", leave]) == 0
+
+    captured = capsys.readouterr()
+    assert captured.err == ""
+    assert captured.out.startswith(
+        "Flashcard Quizzer: 2 cards, sequential mode.\n"
+        'Type "exit" or press Ctrl+C to stop.\n'
+        "\n1. A\n"
+        "Incorrect. The answer is: one\n"
+        "\n2. B\n"
+    )
+    assert captured.out.endswith(
+        "\nSession summary\n"
+        "+-----------------+------+\n"
+        "| Total questions |    1 |\n"
+        "| Correct         |    0 |\n"
+        "| Accuracy        | 0.0% |\n"
+        "+-----------------+------+\n"
+        "Terms missed:\n"
+        "  A: one\n"
+    )
+
+
+def test_ctrl_c_starts_a_new_line(run: Callable[..., int], capsys: Capture) -> None:
+    """Otherwise the summary would follow the ^C that the terminal shows."""
+    run(typing=[KeyboardInterrupt])
+
+    assert "1. A\n\n\nSession summary\n" in capsys.readouterr().out
+
+
+# Files that cannot be used
+
+
+def test_missing_deck_prints_one_line_and_exits_with_code_1(
+    run: Callable[..., int], deck: Path, progress: Path, capsys: Capture
+) -> None:
+    deck.unlink()
+
+    assert run() == 1
+
+    captured = capsys.readouterr()
+    assert captured.err == f"Error: Deck not found: {deck}\n"
+    assert captured.out == ""
+    assert not progress.exists()
+
+
+def test_damaged_progress_is_a_warning_and_is_not_overwritten(
+    run: Callable[..., int], progress: Path, capsys: Capture
+) -> None:
+    progress.write_text("damaged", encoding="utf-8")
+
+    assert run(typing=["one", "two"]) == 0
+
+    captured = capsys.readouterr()
+    assert captured.err.startswith("Warning: The progress file is damaged")
+    assert captured.err.count("\n") == 1
+    assert "| 100.0% |" in captured.out
+    assert progress.read_text(encoding="utf-8") == "damaged"
+
+
+def test_progress_that_cannot_be_saved_is_a_warning(
+    run: Callable[..., int], tmp_path: Path, capsys: Capture
+) -> None:
+    nowhere = str(tmp_path / "missing" / "progress.json")
+
+    assert run("--history", nowhere, typing=["one", "two"]) == 0
+
+    captured = capsys.readouterr()
+    assert captured.err.startswith("Warning: Progress could not be saved")
+    assert captured.err.count("\n") == 1
+    assert "Session summary" in captured.out
+
+
+def test_ctrl_c_before_the_quiz_exits_quietly(
+    run: Callable[..., int], monkeypatch: pytest.MonkeyPatch, capsys: Capture
+) -> None:
+    def interrupt(path: Path) -> None:
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(app, "load_flashcards", interrupt)
+
+    assert run() == 0
+    assert capsys.readouterr().err == ""
+
+
+# Saved progress
+
+
+def test_answers_are_saved_for_next_time(
+    run: Callable[..., int], progress: Path
+) -> None:
+    run(typing=["one", "wrong"])
+    run(typing=["wrong", "wrong"])
+
+    assert saved_counts(progress) == {"A": (2, 1), "B": (2, 2)}
+
+
+def test_answers_given_before_ctrl_c_are_saved(
+    run: Callable[..., int], progress: Path
+) -> None:
+    run(typing=["wrong", KeyboardInterrupt])
+
+    assert saved_counts(progress) == {"A": (1, 1)}
+
+
+def test_nothing_is_saved_if_nothing_was_answered(
+    run: Callable[..., int], progress: Path
+) -> None:
+    run(typing=["exit"])
+
+    assert not progress.exists()
+
+
+def test_adaptive_mode_starts_with_the_card_missed_last_session(
+    run: Callable[..., int], capsys: Capture
+) -> None:
+    run(typing=["one", "wrong"])
+    capsys.readouterr()
+
+    run("-m", "adaptive", typing=["exit"])
+
+    assert "\n1. B\n" in capsys.readouterr().out
+
+
+# The --stats flag
+
+
+def test_stats_shows_saved_progress_without_starting_a_quiz(
+    run: Callable[..., int], capsys: Capture
+) -> None:
+    run(typing=["one", "wrong"])
+    capsys.readouterr()
+
+    assert run("--stats") == 0
+
+    shown = capsys.readouterr().out
+    assert shown.startswith("Saved progress\n")
+    assert "|  50.0% |" in shown
+    assert shown.endswith("Hardest cards:\n  B: missed 1 of 1\n")
+
+
+def test_stats_before_any_quiz_says_there_is_no_progress(
+    run: Callable[..., int], capsys: Capture
+) -> None:
+    assert run("--stats") == 0
+    assert capsys.readouterr().out == "No saved progress for this deck yet.\n"
+
+
+def test_stats_with_damaged_progress_exits_with_code_1(
+    run: Callable[..., int], progress: Path, capsys: Capture
+) -> None:
+    progress.write_text("damaged", encoding="utf-8")
+
+    assert run("--stats") == 1
+    assert capsys.readouterr().err == (
+        f"Error: The progress file is damaged: {progress}\n"
+    )

@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 import main as app
+from utils.exporter import ExportError
 
 Typed = str | type[BaseException]
 Capture = pytest.CaptureFixture[str]
@@ -74,6 +75,7 @@ def test_help_lists_every_flag(capsys: Capture) -> None:
         "--mode",
         "--allow-typos",
         "--stats",
+        "--export",
         "--history",
     ):
         assert flag in shown
@@ -347,3 +349,95 @@ def test_a_typo_is_only_accepted_with_the_flag(
 
     assert run(*flags, typing=["secure shel"]) == 0
     assert feedback in capsys.readouterr().out
+
+
+# The --export flag
+
+
+@pytest.fixture
+def results(tmp_path: Path) -> Path:
+    """Return where to export results. The file does not exist yet."""
+    return tmp_path / "results.csv"
+
+
+def test_export_saves_the_results_and_says_so(
+    run: Callable[..., int], results: Path, capsys: Capture
+) -> None:
+    assert run("--export", str(results), typing=["one", "wrong"]) == 0
+
+    assert results.read_text(encoding="utf-8-sig").splitlines() == [
+        "Front,Back,Result",
+        "A,one,correct",
+        "B,two,incorrect",
+    ]
+    assert capsys.readouterr().out.endswith(f"\nResults saved to {results}\n")
+
+
+def test_export_saves_the_answers_given_before_ctrl_c(
+    run: Callable[..., int], results: Path
+) -> None:
+    run("--export", str(results), typing=["one", KeyboardInterrupt])
+
+    assert results.read_text(encoding="utf-8-sig").count("\n") == 2
+
+
+def test_export_does_nothing_if_nothing_was_answered(
+    run: Callable[..., int], results: Path, capsys: Capture
+) -> None:
+    assert run("--export", str(results), typing=["exit"]) == 0
+    assert not results.exists()
+    assert "saved" not in capsys.readouterr().out
+
+
+def test_export_over_the_deck_is_refused_before_the_quiz(
+    run: Callable[..., int], deck: Path, capsys: Capture
+) -> None:
+    before = deck.read_text(encoding="utf-8")
+
+    assert run("--export", str(deck)) == 1
+
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert captured.err.startswith("Error: ")
+    assert captured.err.count("\n") == 1
+    assert deck.read_text(encoding="utf-8") == before
+
+
+def test_export_to_the_progress_file_is_refused_before_the_quiz(
+    run: Callable[..., int], progress: Path, capsys: Capture
+) -> None:
+    """Saving progress would create the file, and an export never overwrites one."""
+    same = progress.parent / ".." / progress.parent.name / progress.name
+
+    assert run("--export", str(same)) == 1
+
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert "--export and --history" in captured.err
+    assert captured.err.count("\n") == 1
+
+
+def test_export_that_fails_after_the_quiz_keeps_the_progress(
+    run: Callable[..., int],
+    progress: Path,
+    results: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: Capture,
+) -> None:
+    def fail(*args: object) -> None:
+        raise ExportError("no space")
+
+    monkeypatch.setattr(app, "export_results", fail)
+
+    assert run("--export", str(results), typing=["one", "wrong"]) == 1
+    assert capsys.readouterr().err == "Error: no space\n"
+    assert saved_counts(progress) == {"A": (1, 0), "B": (1, 1)}
+
+
+def test_export_and_stats_cannot_be_used_together(
+    run: Callable[..., int], results: Path
+) -> None:
+    with pytest.raises(SystemExit) as stopped:
+        run("--stats", "--export", str(results))
+
+    assert stopped.value.code == 2

@@ -84,3 +84,13 @@ committed before the code for its step.
 > accept by accident, and tighten it. The brief says an answer is compared to the
 > back of the card, so this must not change how the app works by default. Write
 > the tests first.
+
+### Step 8: exporting results
+
+> Add `--export FILE`, which saves a session's results as CSV for a spreadsheet,
+> in a new module `utils/exporter.py`. A card starting with `=`, `+`, `-` or `@`
+> must not run as a formula. Never overwrite a file that already exists, because
+> the path could be a deck. If the file cannot be written, print one line and exit
+> with code 1, with no traceback and without losing saved progress. Check the path
+> before the quiz starts, so nobody finishes a quiz and then loses the results.
+> Write the tests first.

@@ -26,10 +26,9 @@ def deck(tmp_path: Path) -> Path:
 
 def run(deck: Path, *flags: str, **options: Any) -> "subprocess.CompletedProcess[Any]":
     """Run the program on a deck and wait for it to finish."""
-    progress = deck.parent / "progress.json"
+    files = ["-f", str(deck), "--history", str(deck.parent / "progress.json")]
     return subprocess.run(
-        [sys.executable, PROJECT / "main.py", "-f", deck, "--history", progress]
-        + list(flags),
+        [sys.executable, str(PROJECT / "main.py"), *files, *flags],
         capture_output=True,
         timeout=30,
         **options,

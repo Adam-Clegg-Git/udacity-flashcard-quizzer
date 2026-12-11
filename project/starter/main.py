@@ -1,5 +1,128 @@
-"""Entry point for the Flashcard Quizzer CLI.
+"""The Flashcard Quizzer command line. Run it with --help to see the flags."""
 
-This file is intentionally empty. Direct your AI agent to build the
-application here, following the project Instructions in the classroom.
-"""
+import argparse
+import os
+import sys
+from collections.abc import Sequence
+from pathlib import Path
+
+from utils.file_handler import FlashcardLoadError, load_flashcards
+from utils.history import HistoryError, ProgressHistory
+from utils.quiz_engine import QuizModeFactory, QuizSession
+from utils.ui import ConsoleUI, supports_color
+
+DEFAULT_HISTORY = Path(__file__).resolve().parent / "quiz_history.json"
+
+
+def build_parser() -> argparse.ArgumentParser:
+    """Return what reads the command line."""
+    parser = argparse.ArgumentParser(
+        prog="main.py",
+        description="Quiz yourself with flashcards from a JSON file.",
+    )
+    parser.add_argument(
+        "-f", "--file", type=Path, required=True, help="the deck of flashcards"
+    )
+    parser.add_argument(
+        "-m",
+        "--mode",
+        type=str.lower,
+        choices=QuizModeFactory.names(),
+        default="sequential",
+        help="how to choose the next card (default: %(default)s)",
+    )
+    parser.add_argument(
+        "--stats",
+        action="store_true",
+        help="show your saved progress on the deck, without a quiz",
+    )
+    parser.add_argument(
+        "--history",
+        type=Path,
+        default=DEFAULT_HISTORY,
+        metavar="FILE",
+        help="where to save progress (default: quiz_history.json beside main.py)",
+    )
+    return parser
+
+
+def play(args: argparse.Namespace, ui: ConsoleUI) -> None:
+    """Hold a quiz, show the summary and save the progress.
+
+    The quiz goes ahead even if progress cannot be loaded or saved. A progress
+    file that is damaged is left as it is, in case it can be repaired.
+
+    Raises:
+        FlashcardLoadError: If the deck cannot be used.
+    """
+    cards = load_flashcards(args.file)
+    history: ProgressHistory | None = None
+    try:
+        history = ProgressHistory.load(args.history)
+    except HistoryError as error:
+        warn(f"{error}. Progress will not be saved.")
+    miss_rates = history.miss_rates(args.file) if history else {}
+
+    session = QuizSession(QuizModeFactory.create(args.mode, cards, miss_rates))
+    ui.welcome(len(cards), args.mode)
+    ask_questions(session, ui)
+    ui.summary(session.stats)
+
+    if history and session.records:
+        history.record(args.file, session.records)
+        try:
+            history.save(args.history)
+        except HistoryError as error:
+            warn(str(error))
+
+
+def ask_questions(session: QuizSession, ui: ConsoleUI) -> None:
+    """Ask cards until there are no more or the user stops."""
+    number = 0
+    try:
+        while card := session.next_card():
+            number += 1
+            answer = ui.ask(card, number)
+            if answer is None:
+                return
+            ui.feedback(card, session.answer(answer))
+    except KeyboardInterrupt:
+        ui.new_line()
+
+
+def show_progress(args: argparse.Namespace, ui: ConsoleUI) -> None:
+    """Show the progress saved for the deck.
+
+    Raises:
+        FlashcardLoadError: If the deck cannot be used.
+        HistoryError: If the progress cannot be loaded.
+    """
+    cards = load_flashcards(args.file)
+    history = ProgressHistory.load(args.history)
+    ui.progress_report(cards, history.progress(args.file))
+
+
+def warn(message: str) -> None:
+    """Tell the user about a problem that does not stop the quiz."""
+    print(f"Warning: {message}", file=sys.stderr)
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    """Run the app and return its exit code."""
+    args = build_parser().parse_args(argv)
+    ui = ConsoleUI(input, sys.stdout, supports_color(sys.stdout, os.environ))
+    try:
+        if args.stats:
+            show_progress(args, ui)
+        else:
+            play(args, ui)
+    except (FlashcardLoadError, HistoryError) as error:
+        print(f"Error: {error}", file=sys.stderr)
+        return 1
+    except KeyboardInterrupt:
+        pass  # Ctrl+C while loading or saving. There is nothing to add.
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

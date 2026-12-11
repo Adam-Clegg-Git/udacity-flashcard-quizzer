@@ -75,7 +75,6 @@ class ProgressHistory:
                 unfinished = Path(file.name)
                 json.dump({"decks": decks}, file, indent=2)
             os.replace(unfinished, path)
-            unfinished = None
         except OSError as error:
             raise HistoryError(
                 f"Progress could not be saved to {path}: {error.strerror}"

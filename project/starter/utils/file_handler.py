@@ -74,8 +74,6 @@ def _find_cards(data: Any, path: Path) -> list[Any]:
     """Return the cards, not yet checked, from either format."""
     if isinstance(data, dict):
         data = data.get("cards")
-        if not isinstance(data, list):
-            raise FlashcardLoadError(f'{path} needs a "cards" list.')
     if not isinstance(data, list):
         raise FlashcardLoadError(
             f'{path} must hold a list of cards, or an object with a "cards" list.'

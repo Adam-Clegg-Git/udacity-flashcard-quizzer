@@ -308,8 +308,7 @@ the trade off is more rules for mistakes that few people will make.
 
 **Outcome:** 279 tests pass on Python 3.10 and 3.14.
 
-**Lessons Learned:** This prompt named the dangers, and the code needed no fix. The first
-one named only the features, and needed five.
+**Lessons Learned:** A danger named in the prompt can be turned straight into a test.
 
 ---
 

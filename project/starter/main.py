@@ -1,6 +1,7 @@
 """The Flashcard Quizzer command line. Run it with --help to see the flags."""
 
 import argparse
+import io
 import os
 import sys
 from collections.abc import Sequence
@@ -107,20 +108,48 @@ def warn(message: str) -> None:
     print(f"Warning: {message}", file=sys.stderr)
 
 
+def prepare_console() -> None:
+    """Make sure that no console can crash the program.
+
+    Characters that it cannot show or send are replaced. If the input or output is
+    closed, there is nothing to read or the output is thrown away.
+    """
+    if sys.stdin is None:
+        sys.stdin = open(os.devnull, encoding="utf-8")
+    if sys.stdout is None:
+        sys.stdout = open(os.devnull, "w", encoding="utf-8")
+    for stream in (sys.stdin, sys.stdout, sys.stderr):
+        if isinstance(stream, io.TextIOWrapper):
+            stream.reconfigure(errors="replace")
+
+
+def discard_output() -> None:
+    """Throw away any output not yet written, so Python does not try again."""
+    os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """Run the app and return its exit code."""
     args = build_parser().parse_args(argv)
+    prepare_console()
     ui = ConsoleUI(input, sys.stdout, supports_color(sys.stdout, os.environ))
     try:
         if args.stats:
             show_progress(args, ui)
         else:
             play(args, ui)
+        sys.stdout.flush()
     except (FlashcardLoadError, HistoryError) as error:
         print(f"Error: {error}", file=sys.stderr)
         return 1
     except KeyboardInterrupt:
         pass  # Ctrl+C while loading or saving. There is nothing to add.
+    except BrokenPipeError:
+        discard_output()  # The program reading the output has stopped, as head does.
+    except OSError as error:
+        discard_output()
+        print(f"Error: Cannot write the output: {error.strerror}", file=sys.stderr)
+        return 1
     return 0
 
 
